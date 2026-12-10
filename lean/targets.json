@@ -24,6 +24,30 @@
           "value": "若严格包含成立，就存在一个承诺问题可由一致多项式时间量子验证器用量子见证验证，而在同一模型下不存在经典见证验证器。"
         }
       },
+      "review": {
+        "boundary_cases": "The model permits empty strings, empty yes or no sets and zero witness wires. The generator covers all inputs and an extra zero wire permits output at zero witness width.",
+        "correspondence": {
+          "conclusion": "The target asserts inclusion of QCMA in QMA together with a QMA promise problem that admits no QCMA verifier.",
+          "correspondence": "The circuit semantics implement the single-output verifier in Definition 2.1, with standard bounded-error constants and the normalized quantum witness domain described on printed page 4.",
+          "definitions": "The frozen text and Lean use disjoint binary yes and no sets, total uniform circuit generation, computational-basis output, and the appropriate classical or normalized quantum witness predicate.",
+          "hypotheses": "Class membership requires one deterministic polynomial-time generator, finite-gate circuits with zero ancillas, and the appropriate completeness and soundness bounds on promised inputs.",
+          "reviewer": "site-review-8XuGQDQUQaxSoy56zZ4rETpPQJovOIClRAJbeZud7Cg",
+          "scope": "The target selects the first containment on the unrelativized promise-problem domain. The second containment and Conjecture 1.5 have separate queue entries.",
+          "source_statement": "The first conjectural strict containment in Section 1, printed page 2 of arXiv:2508.10664v1, uses the promise and verifier conventions of Section 2 on printed pages 3 and 4."
+        },
+        "dependencies": "The target imports Mathlib and uses its TM2 polynomial-time model and finite complex sums. The standard presentation also uses bounded-error amplification and finite-gate simulation.",
+        "domains": "A problem is a pair of disjoint subsets of List Bool. A witness is represented by complex amplitudes over the length-indexed computational basis and filtered by the class-specific legality predicate.",
+        "evidence": {
+          "audit_sha256": "9cfac584a33682c18c601e4fd777a0ee28d0220a74fa4bc4482970581308ea72",
+          "owner_pull_request": 1,
+          "proposal_sha256": "1dfddefd799357dd260171bf4001c9ec5dc8995543f90094273ce58cd32b9427"
+        },
+        "nonvacuity": "The legal register domain is populated at every width. Each nonempty promise subset imposes its corresponding probability bound and strictness requires existence of a separating problem.",
+        "preparer": "site-publication-18ca45feda36556ace6fad8d524ad665ad308c52",
+        "reviewer": "site-review-8XuGQDQUQaxSoy56zZ4rETpPQJovOIClRAJbeZud7Cg",
+        "source_sha256": "3e178950a4da18b5d348475f86e8bc9ff4a5d093d2a0fce6fbcdc455eba9e155",
+        "target_digest": "b87fe0fe1b717f0bda040a75dc4aa0b7334b135a18b63fda94e09cf64c3c6aca"
+      },
       "source": {
         "authors": [
           "Dorit Aharonov",
@@ -35,7 +59,7 @@
         "revision": "18ca45feda36556ace6fad8d524ad665ad308c52",
         "sha256": "3e178950a4da18b5d348475f86e8bc9ff4a5d093d2a0fce6fbcdc455eba9e155"
       },
-      "state": "preparing",
+      "state": "ready",
       "target_digest": "b87fe0fe1b717f0bda040a75dc4aa0b7334b135a18b63fda94e09cf64c3c6aca"
     }
   }
