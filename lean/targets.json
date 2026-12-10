@@ -9,5 +9,34 @@
   "harness_revision": "d1b183641e0034958572fd9d11ea0f424bd7d938",
   "repository": "lean4human/L4H-20261210-042307-1A5B-QCMAStrictSubsetOfQMA",
   "schema": "mathesis.paper-targets.v1",
-  "targets": {}
+  "targets": {
+    "proposition": {
+      "kind": "open-question",
+      "reading": {
+        "en": {
+          "statement": "Is $\\mathrm{QCMA}\\subsetneq\\mathrm{QMA}$ as classes of binary promise problems? A promise problem is a pair $(Y,N)$ of subsets of $\\{0,1\\}^*$ with $Y\\cap N=\\varnothing$. Its promised yes- and no-instances are the elements of $Y$ and $N$, respectively.\n\nMembership in either class requires a polynomially bounded witness length $m:\\mathbb N\\to\\mathbb N$ and a deterministic classical polynomial-time Turing machine that generates a quantum verifier circuit $V_x$ on every binary input $x$. The circuit takes its witness on the first $m(|x|)$ wires and prepares its remaining wires in the zero state. After applying its gates, the circuit measures a designated wire in the computational basis and accepts on outcome $1$. Write $p_x(w)$ for its acceptance probability on witness $w$.\n\nFor $\\mathrm{QCMA}$ (Quantum Classical Merlin–Arthur), the admissible witnesses are $m(|x|)$-bit strings supplied as computational basis states. For $\\mathrm{QMA}$ (Quantum Merlin–Arthur), they are arbitrary normalized pure states on $m(|x|)$ qubits. In each class, the verifier must satisfy\n$$\n\\begin{aligned}\n&\\forall x\\in Y,\\quad \\exists w \\quad p_x(w)\\ge \\tfrac23,\\\\\n&\\forall x\\in N,\\quad \\forall w \\quad p_x(w)\\le \\tfrac13.\n\\end{aligned}\n$$\nThe witness quantifiers range over the admissible witnesses for the class in question. The acceptance bounds apply only on $Y\\cup N$. Strict containment means that every QCMA promise problem is in QMA and that some promise problem $(Y,N)$ belongs to QMA and has no QCMA verifier.",
+          "title": "Strict containment of Quantum Classical Merlin–Arthur in Quantum Merlin–Arthur for promise problems",
+          "value": "Strict containment would exhibit a promise problem that a uniform polynomial-time quantum verifier can check with a quantum witness and for which no classical-witness verifier exists in this model."
+        },
+        "zh": {
+          "statement": "对二进制承诺问题，是否有 $\\mathrm{QCMA}\\subsetneq\\mathrm{QMA}$？承诺问题是一对二进制串集合 $(Y,N)$，其中 $Y,N\\subseteq\\{0,1\\}^*$ 且 $Y\\cap N=\\varnothing$。$Y$ 和 $N$ 分别收录承诺为「是」和「否」的实例。\n\n一个承诺问题属于任一类，要求存在多项式有界的见证长度函数 $m:\\mathbb N\\to\\mathbb N$，以及一台确定性经典图灵机，对每个二进制输入 $x$ 都在多项式时间内生成量子验证电路 $V_x$。电路在前 $m(|x|)$ 条线上接收见证，其余量子比特初始化为零态。执行各门后，电路在计算基下测量指定的一条线，并在结果为 $1$ 时接受。记给定见证 $w$ 时的接受概率为 $p_x(w)$。\n\n在 $\\mathrm{QCMA}$（Quantum Classical Merlin–Arthur）中，合法见证是作为计算基态送入的 $m(|x|)$ 位经典串。在 $\\mathrm{QMA}$（Quantum Merlin–Arthur）中，合法见证是任意归一化的 $m(|x|)$ 量子比特纯态。两类均要求\n$$\n\\begin{aligned}\n&\\forall x\\in Y,\\quad \\exists w \\quad p_x(w)\\ge \\tfrac23,\\\\\n&\\forall x\\in N,\\quad \\forall w \\quad p_x(w)\\le \\tfrac13.\n\\end{aligned}\n$$\n见证量词遍历相应类的合法见证。接受阈值只约束 $Y\\cup N$ 中的输入。严格包含指每个 QCMA 承诺问题都属于 QMA，并且存在一个属于 QMA 且没有 QCMA 验证器的承诺问题 $(Y,N)$。",
+          "title": "承诺问题中量子–经典梅林–阿瑟类严格包含于量子梅林–阿瑟类的猜想（QCMA 与 QMA）",
+          "value": "若严格包含成立，就存在一个承诺问题可由一致多项式时间量子验证器用量子见证验证，而在同一模型下不存在经典见证验证器。"
+        }
+      },
+      "source": {
+        "authors": [
+          "Dorit Aharonov",
+          "Tomer Naveh"
+        ],
+        "locator": "Hutton–Mehta–Vukovic, §1, p. 2, first containment in the chain and the clause “with the containments believed to be strict.” §2, p. 3, “Complexity Theory” defines disjoint yes- and no-sets. §2, p. 4, “QCMA” and Definition 2.1 specify the promise scope and verifier. Aharonov–Naveh introduced QCMA. Aaronson–Kuperberg, Introduction, discusses the equality question.",
+        "path": "README.md",
+        "prior_credit": "Aharonov and Naveh introduced QCMA. Aaronson and Kuperberg discuss the unrelativized equality question and prove a separation with a quantum oracle. Fefferman and Kimmel prove a separation using an in-place permutation oracle. Hutton, Mehta, and Vukovic restate the first strict containment conjecture and prove QCMA-completeness for two C–Q channel promise problems. The earliest statement of the strict containment conjecture remains unverified.",
+        "revision": "18ca45feda36556ace6fad8d524ad665ad308c52",
+        "sha256": "3e178950a4da18b5d348475f86e8bc9ff4a5d093d2a0fce6fbcdc455eba9e155"
+      },
+      "state": "preparing",
+      "target_digest": "b87fe0fe1b717f0bda040a75dc4aa0b7334b135a18b63fda94e09cf64c3c6aca"
+    }
+  }
 }
