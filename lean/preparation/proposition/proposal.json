@@ -1,0 +1,136 @@
+{
+  "clauses": [
+    {
+      "excerpt": "A promise problem is a pair $(Y,N)$ of subsets of $\\{0,1\\}^*$ with $Y\\cap N=\\varnothing$. Its promised yes- and no-instances are the elements of $Y$ and $N$, respectively.",
+      "id": "promise-domain",
+      "lean_fragment": "abbrev QCMASeparation.BitString := List Bool\n\n/-- The disjoint yes- and no-sets specify the inputs covered by the promise. -/\nstructure QCMASeparation.PromiseProblem where\n  yes : Set QCMASeparation.BitString\n  no : Set QCMASeparation.BitString\n  disjoint : Disjoint yes no",
+      "source": "README.md"
+    },
+    {
+      "excerpt": "Membership in either class requires a polynomially bounded witness length $m:\\mathbb N\\to\\mathbb N$ and a deterministic classical polynomial-time Turing machine that generates a quantum verifier circuit $V_x$ on every binary input $x$.",
+      "id": "uniform-family",
+      "lean_fragment": "def QCMASeparation.encodeCircuit {m : ℕ} (c : QCMASeparation.Circuit m) : QCMASeparation.BitString :=\n  ([m, c.ancillaQubits, c.output.val, c.gates.length] ++\n    c.gates.flatMap QCMASeparation.gateFields).flatMap QCMASeparation.encodeNat\n\n/-- A single finite-alphabet deterministic TM2 generates the circuits in polynomial time.\nThe unary header and the gate records make the width and gate count polynomially bounded. -/\ndef QCMASeparation.Uniform (m : ℕ → ℕ) (v : (x : QCMASeparation.BitString) → QCMASeparation.Circuit (m x.length)) : Prop :=\n  ∃ generator : Turing.TM2ComputableInPolyTime\n      (fun x : QCMASeparation.BitString => x) (fun code : QCMASeparation.BitString => code)\n      (fun x : QCMASeparation.BitString => QCMASeparation.encodeCircuit (v x)),\n    ∀ k : generator.tm.K, Finite (generator.tm.Γ k)",
+      "source": "README.md"
+    },
+    {
+      "excerpt": "The circuit takes its witness on the first $m(|x|)$ wires and prepares its remaining wires in the zero state. After applying its gates, the circuit measures a designated wire in the computational basis and accepts on outcome $1$. Write $p_x(w)$ for its acceptance probability on witness $w$.",
+      "id": "register-and-measurement",
+      "lean_fragment": "/-- Tensor the witness with the zero state on the ancilla wires. -/\nnoncomputable def QCMASeparation.initialState {m : ℕ} (c : QCMASeparation.Circuit m)\n    (ψ : QCMASeparation.Amplitudes m) : QCMASeparation.Amplitudes (m + c.ancillaQubits + 1) := by\n  classical\n  exact fun b =>\n    if ∀ j : Fin (m + c.ancillaQubits + 1), m ≤ j.val → b j = false then\n      ψ (fun i => b (Fin.castAdd (c.ancillaQubits + 1) i))\n    else 0\n\n/-- Born probability of measuring 1 on the designated output wire. -/\nnoncomputable def QCMASeparation.acceptance {m : ℕ} (c : QCMASeparation.Circuit m)\n    (ψ : QCMASeparation.Amplitudes m) : ℝ :=\n  let final := c.gates.foldl (fun state gate => QCMASeparation.applyGate gate state)\n    (QCMASeparation.initialState c ψ)\n  ∑ b : QCMASeparation.Basis (m + c.ancillaQubits + 1),\n    if b c.output = true then Complex.normSq (final b) else 0",
+      "source": "README.md"
+    },
+    {
+      "excerpt": "For $\\mathrm{QCMA}$ (Quantum Classical Merlin–Arthur), the admissible witnesses are $m(|x|)$-bit strings supplied as computational basis states. For $\\mathrm{QMA}$ (Quantum Merlin–Arthur), they are arbitrary normalized pure states on $m(|x|)$ qubits.",
+      "id": "witness-kinds",
+      "lean_fragment": "def QCMASeparation.LegalWitness {m : ℕ} (kind : QCMASeparation.WitnessKind) (ψ : QCMASeparation.Amplitudes m) : Prop :=\n  match kind with\n  | .classicalString =>\n      ∃ w : QCMASeparation.Basis m, ψ w = 1 ∧\n        ∀ b : QCMASeparation.Basis m, b ≠ w → ψ b = 0\n  | .quantumState =>\n      (∑ b : QCMASeparation.Basis m, Complex.normSq (ψ b)) = 1",
+      "source": "README.md"
+    },
+    {
+      "excerpt": "&\\forall x\\in Y,\\quad \\exists w \\quad p_x(w)\\ge \\tfrac23,\\\\",
+      "id": "completeness",
+      "lean_fragment": "    (∀ x ∈ problem.yes, ∃ ψ : QCMASeparation.Amplitudes (m x.length),\n      QCMASeparation.LegalWitness kind ψ ∧ (2 / 3 : ℝ) ≤ QCMASeparation.acceptance (v x) ψ) ∧",
+      "source": "README.md"
+    },
+    {
+      "excerpt": "&\\forall x\\in N,\\quad \\forall w \\quad p_x(w)\\le \\tfrac13.",
+      "id": "soundness",
+      "lean_fragment": "    (∀ x ∈ problem.no, ∀ ψ : QCMASeparation.Amplitudes (m x.length),\n      QCMASeparation.LegalWitness kind ψ → QCMASeparation.acceptance (v x) ψ ≤ (1 / 3 : ℝ))",
+      "source": "README.md"
+    },
+    {
+      "excerpt": "The witness quantifiers range over the admissible witnesses for the class in question. The acceptance bounds apply only on $Y\\cup N$.",
+      "id": "promise-obligations",
+      "lean_fragment": "def QCMASeparation.HasVerifier (kind : QCMASeparation.WitnessKind)\n    (problem : QCMASeparation.PromiseProblem) : Prop :=\n  ∃ (m : ℕ → ℕ) (v : (x : QCMASeparation.BitString) → QCMASeparation.Circuit (m x.length)),\n    QCMASeparation.Uniform m v ∧\n    (∀ x ∈ problem.yes, ∃ ψ : QCMASeparation.Amplitudes (m x.length),\n      QCMASeparation.LegalWitness kind ψ ∧ (2 / 3 : ℝ) ≤ QCMASeparation.acceptance (v x) ψ) ∧\n    (∀ x ∈ problem.no, ∀ ψ : QCMASeparation.Amplitudes (m x.length),\n      QCMASeparation.LegalWitness kind ψ → QCMASeparation.acceptance (v x) ψ ≤ (1 / 3 : ℝ))",
+      "source": "README.md"
+    },
+    {
+      "excerpt": "The classical generator has no oracle. The circuits use the fixed finite universal gate set $H,T,X,\\mathrm{CNOT},\\mathrm{Toffoli}$, and their width and gate count are polynomially bounded in the input length.",
+      "id": "gate-set-and-size",
+      "lean_fragment": "inductive QCMASeparation.Gate (n : ℕ)\n  | hadamard (wire : Fin n)\n  | phaseT (wire : Fin n)\n  | notGate (wire : Fin n)\n  | cnot (control target : Fin n) (distinct : control ≠ target)\n  | toffoli (control₁ control₂ target : Fin n)\n      (distinct : control₁ ≠ control₂ ∧ control₁ ≠ target ∧ control₂ ≠ target)\n\n/-- The first m wires hold the witness. All later wires start in zero.\nOne extra zero wire ensures that there is an output wire even for m = 0. -/\nstructure QCMASeparation.Circuit (m : ℕ) where\n  ancillaQubits : ℕ\n  gates : List (QCMASeparation.Gate (m + ancillaQubits + 1))\n  output : Fin (m + ancillaQubits + 1)\n\n/-- Unary self-delimiting natural-number code with a false terminator. -/\ndef QCMASeparation.encodeNat (n : ℕ) : QCMASeparation.BitString :=\n  List.replicate n true ++ [false]\n\n/-- Each opcode fixes the number of wire indices that follow it. -/\ndef QCMASeparation.gateFields {n : ℕ} (gate : QCMASeparation.Gate n) : List ℕ :=\n  match gate with\n  | .hadamard wire => [0, wire.val]\n  | .phaseT wire => [1, wire.val]\n  | .notGate wire => [2, wire.val]\n  | .cnot control target _ => [3, control.val, target.val]\n  | .toffoli control₁ control₂ target _ => [4, control₁.val, control₂.val, target.val]\n\ndef QCMASeparation.encodeCircuit {m : ℕ} (c : QCMASeparation.Circuit m) : QCMASeparation.BitString :=\n  ([m, c.ancillaQubits, c.output.val, c.gates.length] ++\n    c.gates.flatMap QCMASeparation.gateFields).flatMap QCMASeparation.encodeNat\n\n/-- A single finite-alphabet deterministic TM2 generates the circuits in polynomial time.\nThe unary header and the gate records make the width and gate count polynomially bounded. -/\ndef QCMASeparation.Uniform (m : ℕ → ℕ) (v : (x : QCMASeparation.BitString) → QCMASeparation.Circuit (m x.length)) : Prop :=\n  ∃ generator : Turing.TM2ComputableInPolyTime\n      (fun x : QCMASeparation.BitString => x) (fun code : QCMASeparation.BitString => code)\n      (fun x : QCMASeparation.BitString => QCMASeparation.encodeCircuit (v x)),\n    ∀ k : generator.tm.K, Finite (generator.tm.Γ k)",
+      "source": "README.md"
+    },
+    {
+      "excerpt": "One prover supplies a single witness register. For each fixed circuit the acceptance probability is affine in the witness density matrix, so either pure or mixed quantum witnesses give the same QMA completeness and soundness conditions.",
+      "id": "one-witness-and-purity",
+      "lean_fragment": "/-- Tensor the witness with the zero state on the ancilla wires. -/\nnoncomputable def QCMASeparation.initialState {m : ℕ} (c : QCMASeparation.Circuit m)\n    (ψ : QCMASeparation.Amplitudes m) : QCMASeparation.Amplitudes (m + c.ancillaQubits + 1) := by\n  classical\n  exact fun b =>\n    if ∀ j : Fin (m + c.ancillaQubits + 1), m ≤ j.val → b j = false then\n      ψ (fun i => b (Fin.castAdd (c.ancillaQubits + 1) i))\n    else 0\n\n/-- Born probability of measuring 1 on the designated output wire. -/\nnoncomputable def QCMASeparation.acceptance {m : ℕ} (c : QCMASeparation.Circuit m)\n    (ψ : QCMASeparation.Amplitudes m) : ℝ :=\n  let final := c.gates.foldl (fun state gate => QCMASeparation.applyGate gate state)\n    (QCMASeparation.initialState c ψ)\n  ∑ b : QCMASeparation.Basis (m + c.ancillaQubits + 1),\n    if b c.output = true then Complex.normSq (final b) else 0\n\ninductive QCMASeparation.WitnessKind\n  | classicalString\n  | quantumState\n\ndef QCMASeparation.LegalWitness {m : ℕ} (kind : QCMASeparation.WitnessKind) (ψ : QCMASeparation.Amplitudes m) : Prop :=\n  match kind with\n  | .classicalString =>\n      ∃ w : QCMASeparation.Basis m, ψ w = 1 ∧\n        ∀ b : QCMASeparation.Basis m, b ≠ w → ψ b = 0\n  | .quantumState =>\n      (∑ b : QCMASeparation.Basis m, Complex.normSq (ψ b)) = 1",
+      "source": "README.md"
+    },
+    {
+      "excerpt": "Is $\\mathrm{QCMA}\\subsetneq\\mathrm{QMA}$ as classes of binary promise problems?",
+      "id": "strict-containment",
+      "lean_fragment": "def QCMASeparation.QCMA : Set QCMASeparation.PromiseProblem :=\n  { problem | QCMASeparation.HasVerifier .classicalString problem }\n\ndef QCMASeparation.QMA : Set QCMASeparation.PromiseProblem :=\n  { problem | QCMASeparation.HasVerifier .quantumState problem }\n\n/-- Strict containment for unrelativized binary promise problems. -/\ndef wishpool_target_prop : Prop :=\n  QCMASeparation.QCMA ⊆ QCMASeparation.QMA ∧\n    ∃ problem : QCMASeparation.PromiseProblem,\n      problem ∈ QCMASeparation.QMA ∧ problem ∉ QCMASeparation.QCMA",
+      "source": "README.md"
+    },
+    {
+      "excerpt": "Strict containment means that every QCMA promise problem is in QMA and that some promise problem $(Y,N)$ belongs to QMA and has no QCMA verifier.",
+      "id": "separator-scope",
+      "lean_fragment": "def wishpool_target_prop : Prop :=\n  QCMASeparation.QCMA ⊆ QCMASeparation.QMA ∧\n    ∃ problem : QCMASeparation.PromiseProblem,\n      problem ∈ QCMASeparation.QMA ∧ problem ∉ QCMASeparation.QCMA",
+      "source": "README.md"
+    }
+  ],
+  "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+  },
+  "kind": "open-question",
+  "producer_operation": "site-publication-18ca45feda36556ace6fad8d524ad665ad308c52",
+  "reading": {
+    "en": {
+      "contribution": "The Lean formulation defines the two uniform promise-problem verifier classes and asserts inclusion together with a promise problem in QMA that admits no QCMA verifier.",
+      "credit": "Section 2 credits Aharonov and Naveh with introducing QCMA. Hutton, Mehta, and Vukovic restate the first strict-containment conjecture on printed page 2 of arXiv:2508.10664v1. The earliest proposer of the strictness claim is unverified.",
+      "motivation": "The question asks whether quantum witnesses let a uniform polynomial-time quantum verifier decide strictly more binary promise problems than classical witnesses do.",
+      "statement": "Is $\\mathrm{QCMA}\\subsetneq\\mathrm{QMA}$ as classes of binary promise problems? A promise problem is a pair $(Y,N)$ of subsets of $\\{0,1\\}^*$ with $Y\\cap N=\\varnothing$. Its promised yes- and no-instances are the elements of $Y$ and $N$, respectively.\n\nMembership in either class requires a polynomially bounded witness length $m:\\mathbb N\\to\\mathbb N$ and a deterministic classical polynomial-time Turing machine that generates a quantum verifier circuit $V_x$ on every binary input $x$. The circuit takes its witness on the first $m(|x|)$ wires and prepares its remaining wires in the zero state. After applying its gates, the circuit measures a designated wire in the computational basis and accepts on outcome $1$. Write $p_x(w)$ for its acceptance probability on witness $w$.\n\nFor $\\mathrm{QCMA}$ (Quantum Classical Merlin–Arthur), the admissible witnesses are $m(|x|)$-bit strings supplied as computational basis states. For $\\mathrm{QMA}$ (Quantum Merlin–Arthur), they are arbitrary normalized pure states on $m(|x|)$ qubits. In each class, the verifier must satisfy\n$$\n\\begin{aligned}\n&\\forall x\\in Y,\\quad \\exists w \\quad p_x(w)\\ge \\tfrac23,\\\\\n&\\forall x\\in N,\\quad \\forall w \\quad p_x(w)\\le \\tfrac13.\n\\end{aligned}\n$$\nThe witness quantifiers range over the admissible witnesses for the class in question. The acceptance bounds apply only on $Y\\cup N$. Strict containment means that every QCMA promise problem is in QMA and that some promise problem $(Y,N)$ belongs to QMA and has no QCMA verifier.",
+      "title": "Strict containment of Quantum Classical Merlin–Arthur in Quantum Merlin–Arthur for promise problems"
+    },
+    "zh": {
+      "contribution": "Lean 目标定义两类承诺问题的一致验证器，并要求 QCMA 包含于 QMA，以及存在一个属于 QMA 且没有 QCMA 验证器的承诺问题。",
+      "credit": "固定稿第 2 节记载 Aharonov 与 Naveh 引入 QCMA。Hutton、Mehta 与 Vukovic 于 arXiv:2508.10664v1 印刷第 2 页重述第一条严格包含猜想。严格性猜想最早的提出者待考。",
+      "motivation": "这道题问量子见证是否严格增强一致多项式时间量子验证器处理二进制承诺问题的能力。",
+      "statement": "对二进制承诺问题，是否有 $\\mathrm{QCMA}\\subsetneq\\mathrm{QMA}$？承诺问题是一对二进制串集合 $(Y,N)$，其中 $Y,N\\subseteq\\{0,1\\}^*$ 且 $Y\\cap N=\\varnothing$。$Y$ 和 $N$ 分别收录承诺为「是」和「否」的实例。\n\n一个承诺问题属于任一类，要求存在多项式有界的见证长度函数 $m:\\mathbb N\\to\\mathbb N$，以及一台确定性经典图灵机，对每个二进制输入 $x$ 都在多项式时间内生成量子验证电路 $V_x$。电路在前 $m(|x|)$ 条线上接收见证，其余量子比特初始化为零态。执行各门后，电路在计算基下测量指定的一条线，并在结果为 $1$ 时接受。记给定见证 $w$ 时的接受概率为 $p_x(w)$。\n\n在 $\\mathrm{QCMA}$（Quantum Classical Merlin–Arthur）中，合法见证是作为计算基态送入的 $m(|x|)$ 位经典串。在 $\\mathrm{QMA}$（Quantum Merlin–Arthur）中，合法见证是任意归一化的 $m(|x|)$ 量子比特纯态。两类均要求\n$$\n\\begin{aligned}\n&\\forall x\\in Y,\\quad \\exists w \\quad p_x(w)\\ge \\tfrac23,\\\\\n&\\forall x\\in N,\\quad \\forall w \\quad p_x(w)\\le \\tfrac13.\n\\end{aligned}\n$$\n见证量词遍历相应类的合法见证。接受阈值只约束 $Y\\cup N$ 中的输入。严格包含指每个 QCMA 承诺问题都属于 QMA，并且存在一个属于 QMA 且没有 QCMA 验证器的承诺问题 $(Y,N)$。",
+      "title": "承诺问题中量子–经典梅林–阿瑟类严格包含于量子梅林–阿瑟类的猜想（QCMA 与 QMA）"
+    }
+  },
+  "repository": "lean4human/L4H-20261210-042307-1A5B-QCMAStrictSubsetOfQMA",
+  "review_scope": {
+    "boundary_cases": "The model permits empty strings, empty yes or no sets and zero witness wires. The generator covers all inputs and an extra zero wire permits output at zero witness width.",
+    "correspondence": {
+      "conclusion": "The target asserts inclusion of QCMA in QMA together with a QMA promise problem that admits no QCMA verifier.",
+      "correspondence": "The circuit semantics implement the single-output verifier in Definition 2.1, with standard bounded-error constants and the normalized quantum witness domain described on printed page 4.",
+      "definitions": "The frozen text and Lean use disjoint binary yes and no sets, total uniform circuit generation, computational-basis output, and the appropriate classical or normalized quantum witness predicate.",
+      "hypotheses": "Class membership requires one deterministic polynomial-time generator, finite-gate circuits with zero ancillas, and the appropriate completeness and soundness bounds on promised inputs.",
+      "reviewer": "site-review-8XuGQDQUQaxSoy56zZ4rETpPQJovOIClRAJbeZud7Cg",
+      "scope": "The target selects the first containment on the unrelativized promise-problem domain. The second containment and Conjecture 1.5 have separate queue entries.",
+      "source_statement": "The first conjectural strict containment in Section 1, printed page 2 of arXiv:2508.10664v1, uses the promise and verifier conventions of Section 2 on printed pages 3 and 4."
+    },
+    "dependencies": "The target imports Mathlib and uses its TM2 polynomial-time model and finite complex sums. The standard presentation also uses bounded-error amplification and finite-gate simulation.",
+    "domains": "A problem is a pair of disjoint subsets of List Bool. A witness is represented by complex amplitudes over the length-indexed computational basis and filtered by the class-specific legality predicate.",
+    "nonvacuity": "The legal register domain is populated at every width. Each nonempty promise subset imposes its corresponding probability bound and strictness requires existence of a separating problem.",
+    "preparer": "site-publication-18ca45feda36556ace6fad8d524ad665ad308c52",
+    "reviewer": "site-review-8XuGQDQUQaxSoy56zZ4rETpPQJovOIClRAJbeZud7Cg",
+    "source_sha256": "3e178950a4da18b5d348475f86e8bc9ff4a5d093d2a0fce6fbcdc455eba9e155",
+    "target_digest": "b87fe0fe1b717f0bda040a75dc4aa0b7334b135a18b63fda94e09cf64c3c6aca"
+  },
+  "schema": "mathesis.paper-target-proposal.v1",
+  "source": {
+    "authors": [
+      "Dorit Aharonov",
+      "Tomer Naveh"
+    ],
+    "locator": "Hutton–Mehta–Vukovic, §1, p. 2, first containment in the chain and the clause “with the containments believed to be strict.” §2, p. 3, “Complexity Theory” defines disjoint yes- and no-sets. §2, p. 4, “QCMA” and Definition 2.1 specify the promise scope and verifier. Aharonov–Naveh introduced QCMA. Aaronson–Kuperberg, Introduction, discusses the equality question.",
+    "path": "README.md",
+    "prior_credit": "Aharonov and Naveh introduced QCMA. Aaronson and Kuperberg discuss the unrelativized equality question and prove a separation with a quantum oracle. Fefferman and Kimmel prove a separation using an in-place permutation oracle. Hutton, Mehta, and Vukovic restate the first strict containment conjecture and prove QCMA-completeness for two C–Q channel promise problems. The earliest statement of the strict containment conjecture remains unverified.",
+    "revision": "18ca45feda36556ace6fad8d524ad665ad308c52",
+    "sha256": "3e178950a4da18b5d348475f86e8bc9ff4a5d093d2a0fce6fbcdc455eba9e155"
+  },
+  "source_digest": "3e178950a4da18b5d348475f86e8bc9ff4a5d093d2a0fce6fbcdc455eba9e155",
+  "sources": {
+    "README.md": {
+      "sha256": "3e178950a4da18b5d348475f86e8bc9ff4a5d093d2a0fce6fbcdc455eba9e155"
+    }
+  },
+  "target": {
+    "lean": "import Mathlib\n\nopen scoped BigOperators\n\nabbrev QCMASeparation.BitString := List Bool\n\n/-- The disjoint yes- and no-sets specify the inputs covered by the promise. -/\nstructure QCMASeparation.PromiseProblem where\n  yes : Set QCMASeparation.BitString\n  no : Set QCMASeparation.BitString\n  disjoint : Disjoint yes no\n\n/-- Basis labels for a register of n qubits, indexed in wire order. -/\nabbrev QCMASeparation.Basis (n : ℕ) := Fin n → Bool\nabbrev QCMASeparation.Amplitudes (n : ℕ) := QCMASeparation.Basis n → ℂ\n\ninductive QCMASeparation.Gate (n : ℕ)\n  | hadamard (wire : Fin n)\n  | phaseT (wire : Fin n)\n  | notGate (wire : Fin n)\n  | cnot (control target : Fin n) (distinct : control ≠ target)\n  | toffoli (control₁ control₂ target : Fin n)\n      (distinct : control₁ ≠ control₂ ∧ control₁ ≠ target ∧ control₂ ≠ target)\n\n/-- The first m wires hold the witness. All later wires start in zero.\nOne extra zero wire ensures that there is an output wire even for m = 0. -/\nstructure QCMASeparation.Circuit (m : ℕ) where\n  ancillaQubits : ℕ\n  gates : List (QCMASeparation.Gate (m + ancillaQubits + 1))\n  output : Fin (m + ancillaQubits + 1)\n\n/-- Unary self-delimiting natural-number code with a false terminator. -/\ndef QCMASeparation.encodeNat (n : ℕ) : QCMASeparation.BitString :=\n  List.replicate n true ++ [false]\n\n/-- Each opcode fixes the number of wire indices that follow it. -/\ndef QCMASeparation.gateFields {n : ℕ} (gate : QCMASeparation.Gate n) : List ℕ :=\n  match gate with\n  | .hadamard wire => [0, wire.val]\n  | .phaseT wire => [1, wire.val]\n  | .notGate wire => [2, wire.val]\n  | .cnot control target _ => [3, control.val, target.val]\n  | .toffoli control₁ control₂ target _ => [4, control₁.val, control₂.val, target.val]\n\ndef QCMASeparation.encodeCircuit {m : ℕ} (c : QCMASeparation.Circuit m) : QCMASeparation.BitString :=\n  ([m, c.ancillaQubits, c.output.val, c.gates.length] ++\n    c.gates.flatMap QCMASeparation.gateFields).flatMap QCMASeparation.encodeNat\n\n/-- A single finite-alphabet deterministic TM2 generates the circuits in polynomial time.\nThe unary header and the gate records make the width and gate count polynomially bounded. -/\ndef QCMASeparation.Uniform (m : ℕ → ℕ) (v : (x : QCMASeparation.BitString) → QCMASeparation.Circuit (m x.length)) : Prop :=\n  ∃ generator : Turing.TM2ComputableInPolyTime\n      (fun x : QCMASeparation.BitString => x) (fun code : QCMASeparation.BitString => code)\n      (fun x : QCMASeparation.BitString => QCMASeparation.encodeCircuit (v x)),\n    ∀ k : generator.tm.K, Finite (generator.tm.Γ k)\n\nnoncomputable def QCMASeparation.invSqrtTwo : ℂ :=\n  ((Real.sqrt (2 : ℝ))⁻¹ : ℝ)\n\n/-- For controlled classical reversible gates the input can be recovered by\napplying the same basis permutation to the output label. -/\nnoncomputable def QCMASeparation.applyGate {n : ℕ} (gate : QCMASeparation.Gate n)\n    (ψ : QCMASeparation.Amplitudes n) : QCMASeparation.Amplitudes n :=\n  match gate with\n  | .hadamard wire => fun b =>\n      QCMASeparation.invSqrtTwo *\n        (ψ (Function.update b wire false) +\n          (if b wire = true then -(ψ (Function.update b wire true))\n           else ψ (Function.update b wire true)))\n  | .phaseT wire => fun b =>\n      if b wire = true then ((1 + Complex.I) * QCMASeparation.invSqrtTwo) * ψ b\n      else ψ b\n  | .notGate wire => fun b =>\n      ψ (Function.update b wire (Bool.not (b wire)))\n  | .cnot control target _ => fun b =>\n      if b control = true then ψ (Function.update b target (Bool.not (b target)))\n      else ψ b\n  | .toffoli control₁ control₂ target _ => fun b =>\n      if b control₁ = true ∧ b control₂ = true then\n        ψ (Function.update b target (Bool.not (b target)))\n      else ψ b\n\n/-- Tensor the witness with the zero state on the ancilla wires. -/\nnoncomputable def QCMASeparation.initialState {m : ℕ} (c : QCMASeparation.Circuit m)\n    (ψ : QCMASeparation.Amplitudes m) : QCMASeparation.Amplitudes (m + c.ancillaQubits + 1) := by\n  classical\n  exact fun b =>\n    if ∀ j : Fin (m + c.ancillaQubits + 1), m ≤ j.val → b j = false then\n      ψ (fun i => b (Fin.castAdd (c.ancillaQubits + 1) i))\n    else 0\n\n/-- Born probability of measuring 1 on the designated output wire. -/\nnoncomputable def QCMASeparation.acceptance {m : ℕ} (c : QCMASeparation.Circuit m)\n    (ψ : QCMASeparation.Amplitudes m) : ℝ :=\n  let final := c.gates.foldl (fun state gate => QCMASeparation.applyGate gate state)\n    (QCMASeparation.initialState c ψ)\n  ∑ b : QCMASeparation.Basis (m + c.ancillaQubits + 1),\n    if b c.output = true then Complex.normSq (final b) else 0\n\ninductive QCMASeparation.WitnessKind\n  | classicalString\n  | quantumState\n\ndef QCMASeparation.LegalWitness {m : ℕ} (kind : QCMASeparation.WitnessKind) (ψ : QCMASeparation.Amplitudes m) : Prop :=\n  match kind with\n  | .classicalString =>\n      ∃ w : QCMASeparation.Basis m, ψ w = 1 ∧\n        ∀ b : QCMASeparation.Basis m, b ≠ w → ψ b = 0\n  | .quantumState =>\n      (∑ b : QCMASeparation.Basis m, Complex.normSq (ψ b)) = 1\n\n/-- Generate the circuit on every binary string and test the thresholds on\nthe promised yes- and no-inputs. -/\ndef QCMASeparation.HasVerifier (kind : QCMASeparation.WitnessKind)\n    (problem : QCMASeparation.PromiseProblem) : Prop :=\n  ∃ (m : ℕ → ℕ) (v : (x : QCMASeparation.BitString) → QCMASeparation.Circuit (m x.length)),\n    QCMASeparation.Uniform m v ∧\n    (∀ x ∈ problem.yes, ∃ ψ : QCMASeparation.Amplitudes (m x.length),\n      QCMASeparation.LegalWitness kind ψ ∧ (2 / 3 : ℝ) ≤ QCMASeparation.acceptance (v x) ψ) ∧\n    (∀ x ∈ problem.no, ∀ ψ : QCMASeparation.Amplitudes (m x.length),\n      QCMASeparation.LegalWitness kind ψ → QCMASeparation.acceptance (v x) ψ ≤ (1 / 3 : ℝ))\n\ndef QCMASeparation.QCMA : Set QCMASeparation.PromiseProblem :=\n  { problem | QCMASeparation.HasVerifier .classicalString problem }\n\ndef QCMASeparation.QMA : Set QCMASeparation.PromiseProblem :=\n  { problem | QCMASeparation.HasVerifier .quantumState problem }\n\n/-- Strict containment for unrelativized binary promise problems. -/\ndef wishpool_target_prop : Prop :=\n  QCMASeparation.QCMA ⊆ QCMASeparation.QMA ∧\n    ∃ problem : QCMASeparation.PromiseProblem,\n      problem ∈ QCMASeparation.QMA ∧ problem ∉ QCMASeparation.QCMA\n",
+    "state": "preparing",
+    "target_digest": "b87fe0fe1b717f0bda040a75dc4aa0b7334b135a18b63fda94e09cf64c3c6aca"
+  },
+  "target_id": "proposition"
+}
